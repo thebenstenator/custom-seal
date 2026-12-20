@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { buildTempleLoop, type TempleLoopParams } from "./templeLoop";
 
 // three-mesh-bvh augments THREE.BufferGeometry with boundsTree/computeBoundsTree
 // (declared in three-mesh-bvh's own index.d.ts — we don't redeclare it here).
@@ -221,11 +222,28 @@ export function generateDualSeal(
   faceNormal: THREE.Vector3,
   leftEdge?:  THREE.Vector3[] | null,
   rightEdge?: THREE.Vector3[] | null,
+  templeLoop?: TempleLoopParams | null,
 ): THREE.BufferGeometry | null {
-  return mergeGeos([
-    leftPath  && leftPath.length  >= 3
-      ? generateSeal(leftPath,  faceNormal, leftEdge  ?? undefined) : null,
-    rightPath && rightPath.length >= 3
-      ? generateSeal(rightPath, faceNormal, rightEdge ?? undefined) : null,
-  ]);
+  const hasLeft  = !!leftPath  && leftPath.length  >= 3;
+  const hasRight = !!rightPath && rightPath.length >= 3;
+  const leftFace  = hasLeft  ? (leftEdge  ?? extrudeAlongNormal(leftPath!,  faceNormal, SEAL_DEPTH)) : null;
+  const rightFace = hasRight ? (rightEdge ?? extrudeAlongNormal(rightPath!, faceNormal, SEAL_DEPTH)) : null;
+
+  const parts: Array<THREE.BufferGeometry | null> = [
+    hasLeft  ? generateSeal(leftPath!,  faceNormal, leftFace!)  : null,
+    hasRight ? generateSeal(rightPath!, faceNormal, rightFace!) : null,
+  ];
+
+  // Temple loops need both seals to know which way is "outward" (away from the nose).
+  if (templeLoop?.enabled && hasLeft && hasRight) {
+    const centroid = (pts: THREE.Vector3[]) =>
+      pts.reduce((c, p) => c.add(p), new THREE.Vector3()).divideScalar(pts.length);
+    const cl = centroid(leftPath!);
+    const cr = centroid(rightPath!);
+    const mid = cl.clone().add(cr).multiplyScalar(0.5);
+    parts.push(...buildTempleLoop(leftPath!,  leftFace!,  cl.clone().sub(mid), faceNormal, FLANGE_THICKNESS / 2, templeLoop));
+    parts.push(...buildTempleLoop(rightPath!, rightFace!, cr.clone().sub(mid), faceNormal, FLANGE_THICKNESS / 2, templeLoop));
+  }
+
+  return mergeGeos(parts);
 }

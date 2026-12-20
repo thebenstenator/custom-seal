@@ -506,3 +506,39 @@
     height: 400px;
   }
 }
+
+/* Temple arm loop settings */
+.temple-loop {
+  margin-top: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.temple-loop__header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.temple-loop__grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.temple-loop__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: 0.8rem;
+  color: var(--color-text-secondary);
+}
+
+.temple-loop__field .control__number {
+  width: 100%;
+}

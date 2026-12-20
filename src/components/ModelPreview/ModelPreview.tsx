@@ -425,7 +425,14 @@ function SealGenerator({
       rightWorld && rightDepths ? buildEdge(rightWorld, rightDepths) : null;
 
     let sealGeometry = eyePaths
-      ? generateDualSeal(leftWorld, rightWorld, sealNormal, leftEdge, rightEdge)
+      ? generateDualSeal(
+          leftWorld,
+          rightWorld,
+          sealNormal,
+          leftEdge,
+          rightEdge,
+          useAppStore.getState().templeLoop,
+        )
       : null;
     const worldHardpoints = [...(leftWorld ?? []), ...(rightWorld ?? [])];
 
@@ -540,6 +547,8 @@ export default function ModelPreview() {
   const setSealRawEdges = useAppStore((s) => s.setSealRawEdges);
   const generatedSeal = useAppStore((s) => s.generatedSeal);
   const sealRawEdges = useAppStore((s) => s.sealRawEdges);
+  const templeLoop = useAppStore((s) => s.templeLoop);
+  const setTempleLoop = useAppStore((s) => s.setTempleLoop);
   const hardpoints = useAppStore((s) => s.hardpoints);
   const triggerSealGeneration = useAppStore((s) => s.triggerSealGeneration);
 
@@ -550,6 +559,30 @@ export default function ModelPreview() {
   const [stlBboxWidth, setStlBboxWidth] = useState<number | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [symmetrize, setSymmetrize] = useState(false);
+
+  // Rebuild the seal from its stored edges whenever the temple-loop settings
+  // change, so the preview and every download always match the sliders.
+  // Skip the first run: the stored seal was already built with these settings.
+  const loopParamsInit = useRef(true);
+  useEffect(() => {
+    if (loopParamsInit.current) {
+      loopParamsInit.current = false;
+      return;
+    }
+    const edges = useAppStore.getState().sealRawEdges;
+    if (!edges || (!edges.leftPath && !edges.rightPath)) return;
+    const geo = generateDualSeal(
+      edges.leftPath,
+      edges.rightPath,
+      edges.faceNormal,
+      edges.leftFace,
+      edges.rightFace,
+      templeLoop,
+    );
+    if (!geo) return;
+    useAppStore.getState().generatedSeal?.dispose();
+    setGeneratedSeal(geo);
+  }, [templeLoop, setGeneratedSeal]);
 
   const glassesMeshRef = useRef<THREE.Mesh>(null);
   const headMeshRef = useRef<THREE.Mesh>(null);
@@ -676,6 +709,7 @@ export default function ModelPreview() {
           faceNormal,
           leftFace,
           rightFace,
+          templeLoop,
         );
       }
 
@@ -1265,6 +1299,58 @@ export default function ModelPreview() {
               >
                 Symmetrize
               </button>
+            )}
+          </div>
+
+          <div className="temple-loop">
+            <label className="temple-loop__header">
+              <input
+                type="checkbox"
+                checked={templeLoop.enabled}
+                onChange={(e) => setTempleLoop({ enabled: e.target.checked })}
+              />
+              Temple arm loop
+            </label>
+            {templeLoop.enabled && (
+              <>
+                <p className="control__subtext">
+                  Measure your temple arm just behind the hinge. The arm slides
+                  through the loop to hold the seal in place.
+                </p>
+                <div className="temple-loop__grid">
+                  {(
+                    [
+                      ["armWidthMm", "Arm thickness", 0.5, 1, 12],
+                      ["armHeightMm", "Arm height", 0.5, 1, 20],
+                      ["clearanceMm", "Clearance", 0.1, 0, 2],
+                      ["wallMm", "Loop wall", 0.2, 0.8, 4],
+                      ["lengthMm", "Loop length", 0.5, 2, 15],
+                      ["behindFrameMm", "Behind frame", 0.5, 0, 20],
+                      ["lateralOffsetMm", "Move out", 0.5, -5, 15],
+                      ["verticalOffsetMm", "Move up", 0.5, -15, 15],
+                    ] as const
+                  ).map(([key, label, step, min, max]) => (
+                    <label key={key} className="temple-loop__field">
+                      <span>{label} (mm)</span>
+                      <input
+                        type="number"
+                        className="control__number"
+                        value={templeLoop[key]}
+                        step={step}
+                        min={min}
+                        max={max}
+                        onChange={(e) => {
+                          const v = parseFloat(e.target.value);
+                          if (Number.isFinite(v))
+                            setTempleLoop({
+                              [key]: Math.min(max, Math.max(min, v)),
+                            });
+                        }}
+                      />
+                    </label>
+                  ))}
+                </div>
+              </>
             )}
           </div>
 

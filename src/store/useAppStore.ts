@@ -3,6 +3,7 @@ import { persist } from "zustand/middleware";
 import * as THREE from "three";
 import type { Frame } from "../data/frames";
 import type { Measurements } from "../utils/geometry/parametricSeal";
+import { DEFAULT_TEMPLE_LOOP, type TempleLoopParams } from "../utils/geometry/templeLoop";
 
 export const DEFAULT_GLASSES_POSITION: [number, number, number] = [-0.405, -0.025, -0.875];
 export const DEFAULT_GLASSES_ROTATION: [number, number, number] = [Math.PI, 3 * Math.PI / 2, 0];
@@ -34,6 +35,9 @@ interface AppState {
   measurements: Measurements | null;
   measurementMode: boolean;
   fitType: "custom" | "standard" | null;
+
+  templeLoop: TempleLoopParams;
+  setTempleLoop: (patch: Partial<TempleLoopParams>) => void;
 
   sealTrigger: number;
 
@@ -92,6 +96,9 @@ export const useAppStore = create<AppState>()(
       setMeasurementMode: (v) => set({ measurementMode: v }),
       setFitType: (t) => set({ fitType: t }),
 
+      templeLoop: DEFAULT_TEMPLE_LOOP,
+      setTempleLoop: (patch) => set((s) => ({ templeLoop: { ...s.templeLoop, ...patch } })),
+
       sealTrigger: 0,
       triggerSealGeneration: () => set((s) => ({ sealTrigger: s.sealTrigger + 1 })),
 
@@ -104,6 +111,15 @@ export const useAppStore = create<AppState>()(
     }),
     {
       name: "custom-seal-store",
+      // Fill in fields added after a user's state was first saved.
+      merge: (persisted, current) => {
+        const p = (persisted ?? {}) as Partial<AppState>;
+        return {
+          ...current,
+          ...p,
+          templeLoop: { ...DEFAULT_TEMPLE_LOOP, ...(p.templeLoop ?? {}) },
+        };
+      },
       partialize: (state) => ({
         selectedFrame: state.selectedFrame,
         glassesPosition: state.glassesPosition,
@@ -112,6 +128,7 @@ export const useAppStore = create<AppState>()(
         headRotation: state.headRotation,
         measurements: state.measurements,
         measurementMode: state.measurementMode,
+        templeLoop: state.templeLoop,
       }),
     }
   )
