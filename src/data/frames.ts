@@ -11,16 +11,18 @@ export interface Frame {
   sealLoop: null;
 }
 
+const asset = (path: string) => import.meta.env.BASE_URL + path;
+
 export const frames: Frame[] = [
   {
     id: "vmjfbj",
     name: "VMJFBJ Blue Light Blocking Glasses",
     description: "Lightweight rectangular frames with blue light filtering lenses",
-    image: "/images/vmjfbj.jpg",
+    image: asset("images/vmjfbj.jpg"),
     popular: true,
-    modelUrl: "/models/vmjfbj_post-mirror_non-man-fixed.stl",
+    modelUrl: asset("models/vmjfbj_post-mirror_non-man-fixed.stl"),
     affiliateUrl: "https://www.amazon.com/dp/B0FLPTHSM8",
-    genericSealUrl: "/models/seal-vmjfbj.stl",
+    genericSealUrl: asset("models/seal-vmjfbj.stl"),
     hardpoints: null,
     sealLoop: null,
   },

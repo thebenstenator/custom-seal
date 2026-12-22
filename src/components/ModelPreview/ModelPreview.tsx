@@ -44,7 +44,7 @@ function HeadModel({
   onLoadError,
 }: HeadModelProps) {
   const uploaded = useUploadedModel(scanFile, onLoadError);
-  const defaultGeo = useSTLModel("/models/default-head.stl");
+  const defaultGeo = useSTLModel(import.meta.env.BASE_URL + "models/default-head.stl");
   const geometry = scanFile ? uploaded : defaultGeo;
   if (!geometry) return null;
   return (
@@ -79,7 +79,7 @@ function GlassesModel({
   onLoadError,
 }: GlassesModelProps) {
   const uploaded = useUploadedModel(glassesFile, onLoadError);
-  const defaultGeo = useSTLModel("/models/default-glasses.stl");
+  const defaultGeo = useSTLModel(import.meta.env.BASE_URL + "models/default-glasses.stl");
   const geometry = glassesFile ? uploaded : defaultGeo;
 
   useEffect(() => {
